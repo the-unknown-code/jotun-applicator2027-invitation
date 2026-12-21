@@ -147,6 +147,27 @@ export function createDebugPanel(scene?: SceneControls, audio?: Sound, updateTex
   const fillTexts = () => fields.forEach(({ key, input }) => (input.value = text[key]))
   fillTexts()
 
+  if (document.documentElement.classList.contains('is-video')) {
+    const { video } = settings
+    const f12 = pane.addFolder({ title: 'Video: rising lights' })
+    f12.addBinding(video, 'points', { label: 'how many', min: 0, max: 16, step: 1 })
+    f12.addBinding(video, 'speed', { min: 0.02, max: 0.6, step: 0.01 })
+    f12.addBinding(video, 'speedVariation', { label: 'speed variation', min: 0, max: 0.9, step: 0.05 })
+    f12.addBinding(video, 'size', { min: 0.2, max: 3, step: 0.05 })
+    f12.addBinding(video, 'sizeVariation', { label: 'size variation', min: 0, max: 0.9, step: 0.05 })
+    f12.addBinding(video, 'delay', { label: 'delay (s)', min: 0, max: 15, step: 0.5 })
+    f12.addBinding(video, 'trail', { label: 'trail length', min: 1, max: 8, step: 0.1 })
+    f12.addBinding(video, 'highlight', { label: 'gold highlight', min: 0, max: 2, step: 0.05 })
+    f12.addBinding(settings.colors, 'highlight', { label: 'highlight colour' })
+    f12.addBinding(video, 'lift', { label: 'lift threads', min: 0, max: 2, step: 0.05 })
+    f12.addBinding(video, 'spread', { label: 'open threads', min: -1, max: 1.5, step: 0.05 })
+    f12.addBinding(video, 'curl', { label: 'swirl', min: -1, max: 1, step: 0.05 })
+    f12.addBinding(video, 'sway', { label: 'side to side', min: 0, max: 0.6, step: 0.01 })
+    f12.addButton({ title: 'Hide panel (H)' }).on('click', () => {
+      document.documentElement.classList.add('is-clean')
+    })
+  }
+
   const { textSize } = settings
   const f10 = pane.addFolder({ title: 'Text size', expanded: !isPhone })
   const sizes = { min: 0.6, max: 2, step: 0.01 }

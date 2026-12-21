@@ -1,4 +1,5 @@
-export type Uniforms = Record<string, number | number[]>
+// A Float32Array is sent as an array of vec4.
+export type Uniforms = Record<string, number | number[] | Float32Array>
 
 export function createProgram(gl: WebGL2RenderingContext, vertexShader: string, fragmentShader: string) {
   const program = gl.createProgram()
@@ -29,6 +30,7 @@ export function createProgram(gl: WebGL2RenderingContext, vertexShader: string, 
       for (const [name, value] of Object.entries(uniforms)) {
         const location = locate(name)
         if (typeof value === 'number') gl.uniform1f(location, value)
+        else if (value instanceof Float32Array) gl.uniform4fv(location, value)
         else if (value.length === 2) gl.uniform2fv(location, value)
         else if (value.length === 3) gl.uniform3fv(location, value)
         else if (value.length === 4) gl.uniform4fv(location, value)

@@ -17,7 +17,8 @@
     "gold": "#d99a3a",
     "goldLight": "#ffbe45",
     "goldDeep": "#8a4508",
-    "blue": "#2c42b0"
+    "blue": "#2c42b0",
+    "highlight": "#2badff"
   },
   "particles": {
     "countPhone": 40000,
@@ -109,5 +110,19 @@
     "logoSeconds": 1.6,
     "textDelay": 1,
     "textSpeed": 1
+  },
+  "video": {
+    "points": 7,
+    "speed": 0.18,
+    "speedVariation": 0.65,
+    "size": 0.75,
+    "sizeVariation": 0.65,
+    "delay": 2,
+    "trail": 1.1,
+    "sway": 0.13,
+    "lift": 0.2,
+    "spread": 0.1,
+    "curl": 0.05,
+    "highlight": 0.6
   }
 }

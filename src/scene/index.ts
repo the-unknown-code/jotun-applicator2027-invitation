@@ -3,7 +3,7 @@ import { settings } from '../settings'
 import { createCode } from '../code'
 import { createArtwork, type Artwork } from './artwork'
 import { createPlaque, type Plaque } from './code'
-import { createPigment } from './pigment'
+import { createPigment, MAX_POINTS } from './pigment'
 
 const CAMERA_DISTANCE = 10
 const SLOPE = Math.tan(Math.PI / 8) // half of a 45 degree view of the visible screen
@@ -32,8 +32,16 @@ function lookAtCentre(x: number, y: number, z: number) {
 
 export type SceneControls = ReturnType<typeof initScene>
 
-// keepAll: never drop particles on slow frames, so a recording looks the same throughout.
-export function initScene(canvas: HTMLCanvasElement, keepAll = false) {
+// Lights that rise through the particles by themselves (see video.ts).
+export type Rising = {
+  points: { x: number; y: number; size: number; force: number }[] // x and y from -1 to 1, y upward
+  driftX: number
+  driftY: number
+}
+
+// rise: only for recording. It also keeps the number of particles constant, so a
+// recording looks the same throughout.
+export function initScene(canvas: HTMLCanvasElement, rise?: (delta: number) => Rising) {
   const context = canvas.getContext('webgl2', {
     antialias: false,
     depth: false,
@@ -140,7 +148,7 @@ export function initScene(canvas: HTMLCanvasElement, keepAll = false) {
     elapsed += delta
     if (++frames < 60) return
     stats.fps = frames / elapsed
-    if (elapsed / frames > SLOW_FRAME && !keepAll && stats.particles > MIN_PARTICLES) {
+    if (elapsed / frames > SLOW_FRAME && !rise && stats.particles > MIN_PARTICLES) {
       stats.particles = Math.max(MIN_PARTICLES, Math.round(stats.particles / 2))
       limit(stats.particles)
     }
@@ -166,10 +174,18 @@ export function initScene(canvas: HTMLCanvasElement, keepAll = false) {
     uniforms.uReading = Math.min(1, open * 2) ** 2
 
     const { uPointer, uHalf } = uniforms
-    pointer.force = damp(pointer.force, 0, 0.9, delta)
-    uniforms.uPush = damp(uniforms.uPush, pointer.force, 4, delta)
-    uPointer[0] = damp(uPointer[0], pointer.x * uHalf[0], 5, delta)
-    uPointer[1] = damp(uPointer[1], pointer.y * uHalf[1], 5, delta)
+    const rising = rise?.(delta)
+    if (rising) {
+      uniforms.uCount = Math.min(rising.points.length, MAX_POINTS)
+      rising.points.slice(0, MAX_POINTS).forEach(({ x, y, size, force }, index) => {
+        uniforms.uPoints.set([x * uHalf[0], (y / frame) * uHalf[1], size, force], index * 4)
+      })
+    } else {
+      pointer.force = damp(pointer.force, 0, 0.9, delta)
+      uniforms.uPush = damp(uniforms.uPush, pointer.force, 4, delta)
+      uPointer[0] = damp(uPointer[0], pointer.x * uHalf[0], 5, delta)
+      uPointer[1] = damp(uPointer[1], pointer.y * uHalf[1], 5, delta)
+    }
 
     if (artwork) {
       artwork.advance(delta, opening)
@@ -182,8 +198,8 @@ export function initScene(canvas: HTMLCanvasElement, keepAll = false) {
 
     plaque?.advance(delta)
 
-    camera.x = damp(camera.x, pointer.x * 0.5, 1.5, delta)
-    camera.y = damp(camera.y, pointer.y * 0.3, 1.5, delta)
+    camera.x = damp(camera.x, (rising?.driftX ?? pointer.x) * 0.5, 1.5, delta)
+    camera.y = damp(camera.y, (rising?.driftY ?? pointer.y) * 0.3, 1.5, delta)
     aim()
     render()
   }

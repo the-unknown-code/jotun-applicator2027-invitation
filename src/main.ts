@@ -37,16 +37,14 @@ const { section: intro, playSimple, updateText: updateIntro } = createIntro(() =
 })
 app.append(logo, intro)
 initBleed(app)
-if (isVideo) {
-  const { startVideo } = await import('./video')
-  startVideo(() => intro.querySelector<HTMLButtonElement>('.button')?.click())
-}
+const video = isVideo ? await import('./video') : undefined
+video?.startVideo(() => intro.querySelector<HTMLButtonElement>('.button')?.click())
 
 // The particles load separately, and everything still works if WebGL is unavailable.
 async function start() {
   try {
     const { initScene } = await import('./scene')
-    scene = initScene(canvas, isVideo)
+    scene = initScene(canvas, video?.createRise())
     sound = initSound()
   } catch (error) {
     console.warn('Particles unavailable', error)

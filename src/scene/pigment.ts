@@ -5,12 +5,16 @@ import { createProgram, createVertices, type Uniforms } from './gl'
 // It folds like silk: gold on its face, royal blue where it turns over.
 // Plain WebGL 2: one set of points, one shader, additive blending.
 
+export const MAX_POINTS = 16
+
 const vertexShader = /* glsl */ `
   uniform float uTime, uRise, uFill, uBurst, uScale, uPush, uFrame, uReading;
+  uniform vec4 uPoints[${MAX_POINTS}];
+  uniform float uCount, uTrail, uRaise, uWiden, uCurl, uHeat;
   uniform float uSize, uBrightness, uThread, uSparkle, uBlur, uQuiet;
   uniform float uFold, uDensity, uStrength, uReach, uLift;
   uniform vec2 uHalf, uPointer;
-  uniform vec3 uGold, uLight, uDeep, uBlue;
+  uniform vec3 uGold, uLight, uDeep, uBlue, uHighlight;
   uniform mat4 uView, uProjection;
   layout(location = 0) in vec3 position; // across, up, random seed
   out vec3 vColor;
@@ -92,6 +96,26 @@ const vertexShader = /* glsl */ `
     p.xy += (dir + vec2(-dir.y, dir.x) * 0.5) * force * 0.9;
     p.z += force * (r1 - 0.2) * 1.8;
 
+    // Rising lights: each one lifts and gently opens the threads around it, and leaves a
+    // trail of highlighted gold that cools behind it
+    float heat = 0.0;
+    vec2 shift = vec2(0.0);
+    for (int i = 0; i < ${MAX_POINTS}; i++) {
+      if (float(i) >= uCount) break;
+      vec4 point = uPoints[i];
+      vec2 d = (p.xy - point.xy) / point.z;
+      float tail = d.y < 0.0 ? uTrail : 1.0;
+      float near = point.w * exp(-d.x * d.x - d.y * d.y / (tail * tail));
+      heat += near;
+      shift += near * point.z * vec2(d.x * uWiden - d.y / tail * uCurl, uRaise + d.x * uCurl);
+    }
+    p.xy += shift;
+    float glow = min(heat, 1.3) * uHeat;
+    float lit = smoothstep(0.03, 0.8, glow);
+    vColor = mix(vColor, uHighlight, lit * 0.95);
+    vColor = mix(vColor, vec3(1.0, 0.62, 0.2), smoothstep(0.7, 1.4, glow) * r2 * 0.55);
+    alpha *= 1.0 + glow * 0.9;
+
     // Opening: the pigment lifts off toward the viewer
     p.z += uBurst * uLift * (r1 * 7.0 - 1.0);
     p.x *= 1.0 + uBurst * uLift * r2 * 0.5;
@@ -103,6 +127,7 @@ const vertexShader = /* glsl */ `
     // Depth of field: out of focus grains grow and fade
     float blur = uBlur * smoothstep(1.8, 7.0, abs(depth - CAMERA));
     float grain = mix(0.018, 0.036, r1 * r1) + spark * 0.02;
+    grain *= 1.0 + glow * 0.3;
     gl_PointSize = clamp(uScale * uSize * grain * (1.0 + blur * 4.0) / max(depth, 0.1), 1.0, 64.0);
     alpha /= 1.0 + blur * 6.0;
     alpha *= 1.0 + uBurst * 0.5;
@@ -117,7 +142,7 @@ const vertexShader = /* glsl */ `
     float column = 1.0 - smoothstep(0.6, 1.0, abs(screen.x) / mix(0.55, 1.12, portrait));
     alpha *= 1.0 - mix(quiet * uQuiet, max(uQuiet, 0.8) * column, uReading);
 
-    vAlpha = min(alpha, 1.3) * uBrightness;
+    vAlpha = min(alpha, mix(1.3, 0.95, lit)) * uBrightness; // above 1 gold turns lemon
   }
 `
 
@@ -158,6 +183,9 @@ export function createPigment(gl: WebGL2RenderingContext) {
     uFrame: 1, // canvas height compared to the visible screen (see bleed.ts)
     uPointer: [0, 0],
     uPush: 0,
+    // Rising lights, for recording (see video.ts): position, size and force of each
+    uPoints: new Float32Array(MAX_POINTS * 4),
+    uCount: 0,
     uReading: 0, // 1 once the invitation text is showing
     uView: new Array<number>(16).fill(0),
     uProjection: new Array<number>(16).fill(0),
@@ -178,13 +206,14 @@ export function createPigment(gl: WebGL2RenderingContext) {
 
   // Copy the current settings into the shader.
   const apply = () => {
-    const { colors, particles, motion, touch, opening } = settings
+    const { colors, particles, motion, touch, opening, video } = settings
     background = hexToRGB(colors.background)
     look = {
       uGold: toLinear(colors.gold),
       uLight: toLinear(colors.goldLight),
       uDeep: toLinear(colors.goldDeep),
       uBlue: toLinear(colors.blue),
+      uHighlight: toLinear(colors.highlight),
       uSize: particles.size,
       uBrightness: particles.brightness,
       uThread: particles.threadSpacing, // distance between threads
@@ -196,6 +225,11 @@ export function createPigment(gl: WebGL2RenderingContext) {
       uStrength: touch.strength,
       uReach: touch.radius,
       uLift: opening.burst,
+      uTrail: video.trail,
+      uRaise: video.lift,
+      uWiden: video.spread,
+      uCurl: video.curl,
+      uHeat: video.highlight,
     }
   }
 

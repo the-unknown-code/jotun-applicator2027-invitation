@@ -1,9 +1,92 @@
-// Recording mode: add ?video to the address. The button and the cursor are hidden, and an
-// invisible hand plays with the particles, so the page can simply be screen recorded.
-// It uses ordinary pointer events, so the particles and the sound react as they do to a
-// real hand.
+import type { Rising } from './scene'
+import { settings } from './settings'
 
-const START = 1.6 // seconds of calm first, while the title is forming
+// Recording mode: add ?video to the address. The button and the cursor are hidden, and
+// soft lights rise through the gold by themselves, so the page can simply be screen
+// recorded. Everything about them is in settings.json (video), and in the debug panel.
+
+const START = 1.2 // seconds of calm first, while the title is forming
+
+const random = (seed: number) => {
+  const x = Math.sin(seed * 127.1 + 11.7) * 43758.5453
+  return x - Math.floor(x)
+}
+// From 1 - amount to 1 + amount
+const vary = (amount: number, seed: number) => 1 + (random(seed) * 2 - 1) * amount
+
+type Light = { round: number; wait: number; height: number; time: number }
+
+// Returns the lights for every frame, given the time since the last one.
+export function createRise() {
+  const lights: Light[] = []
+  let clock = 0
+
+  return (delta: number): Rising => {
+    clock += delta
+    const { points, speed, speedVariation, size, sizeVariation, delay, trail, sway } = settings.video
+    // On wide screens the lights are larger, so they keep their presence
+    const wide = Math.min(1.7, Math.max(1, Math.sqrt(window.innerWidth / window.innerHeight / 0.6)))
+
+    // New lights start one after another, so they never move as a group
+    while (lights.length < points) {
+      const index = lights.length
+      const crossing = 1.3 / Math.max(speed, 0.01)
+      const turn = (index / points) * (crossing + delay) * 0.75 + random(index)
+      lights.push({ round: 0, height: 0, time: 0, wait: START + turn })
+    }
+    lights.length = points
+
+    const shown = lights.map((light, index) => {
+      const seed = index * 13.37 + light.round * 7.91
+      if (light.wait > 0) {
+        light.wait -= delta
+        return { x: 0, y: -9, size: 1, force: 0 }
+      }
+      const large = size * vary(sizeVariation, seed + 1) * wide
+      // Larger lights rise more slowly, as if they were heavier
+      const pace = speed * vary(speedVariation, seed + 2) * (1.15 - 0.15 * Math.min(large, 2))
+      light.time += delta
+      light.height += delta * pace
+
+      // From just below the screen until the trail has left at the top
+      const y = -1 - large * 0.45 + light.height * 2
+      if (y > 1 + large * 0.45 * (0.6 + trail)) {
+        light.round++
+        light.height = light.time = 0
+        light.wait = delay * (0.4 + 1.2 * random(seed + 3))
+      }
+
+      // Evenly spread from side to side, never twice in the same place
+      const place = (index * 0.618 + light.round * 0.382 + random(seed + 4) * 0.12) % 1
+      const drift = sway * Math.sin(light.time * (0.35 + 0.3 * random(seed + 5)) + random(seed + 6) * 6.28)
+      return { x: (place * 2 - 1) * 0.92 + drift, y, size: large, force: 0.75 + 0.45 * random(seed + 7) }
+    })
+
+    sing(shown[0])
+    return {
+      points: shown,
+      // The camera drifts on its own, slower than everything else
+      driftX: 0.6 * Math.sin(clock * 0.17),
+      driftY: 0.5 * Math.sin(clock * 0.13 + 1),
+    }
+  }
+}
+
+// For the sound, the first light acts as a pointer moving up the screen.
+let singing = false
+function sing(light?: Rising['points'][number]) {
+  const heard = Boolean(light && light.force > 0 && Math.abs(light.y) < 1)
+  if (light && heard) {
+    window.dispatchEvent(
+      new PointerEvent(singing ? 'pointermove' : 'pointerdown', {
+        pointerType: 'mouse',
+        clientX: ((light.x + 1) / 2) * window.innerWidth,
+        clientY: ((1 - light.y) / 2) * window.innerHeight,
+      }),
+    )
+  }
+  singing = heard
+}
 
 export function startVideo(open: () => void) {
   document.documentElement.classList.add('is-video')
@@ -22,6 +105,12 @@ export function startVideo(open: () => void) {
 
   // Without the button: the space bar, or a double click or tap, goes to the invitation.
   let lastTap = -Infinity
+  // H hides and shows the settings panel, to record with settings that aren't saved yet.
+  window.addEventListener('keydown', (event) => {
+    if (event.code === 'KeyH' && !(event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLInputElement)) {
+      document.documentElement.classList.toggle('is-clean')
+    }
+  })
   window.addEventListener('keydown', (event) => {
     if (event.code !== 'Space' || event.repeat || event.target instanceof HTMLTextAreaElement) return
     event.preventDefault()
@@ -32,34 +121,4 @@ export function startVideo(open: () => void) {
     if (event.timeStamp - lastTap < 350) open()
     lastTap = event.timeStamp
   })
-
-  let time = 0
-  let travel = 0
-  let previous = performance.now()
-  const move = (now: number) => {
-    requestAnimationFrame(move)
-    const delta = Math.min(Math.max(now - previous, 0) / 1000, 0.1)
-    previous = now
-    time += delta
-    if (time < START) return
-
-    // Like a hand: long sweeps, now and then a quick flick, now and then a rest
-    const t = time - START
-    const sweep = 0.85 + 0.3 * Math.sin(t * 0.7)
-    const flick = 1.1 * Math.max(0, Math.sin(t * 0.83 - 0.6)) ** 6
-    const rest = Math.min(1, Math.max(0, 1.2 + 1.05 * Math.sin(t * 0.6 + 1.2)))
-    travel += delta * (sweep + flick) * rest * Math.min(1, t / 1.2)
-
-    // Wide loops that never quite repeat, across the whole screen (-1 to 1)
-    const x = 0.68 * Math.sin(travel * 1.55 - 0.9) + 0.24 * Math.sin(travel * 3.7 + 0.4)
-    const y = 0.62 * Math.cos(travel * 1.13 + 0.5) + 0.26 * Math.sin(travel * 2.9)
-    window.dispatchEvent(
-      new PointerEvent('pointermove', {
-        pointerType: 'mouse',
-        clientX: ((x + 1) / 2) * window.innerWidth,
-        clientY: ((y + 1) / 2) * window.innerHeight,
-      }),
-    )
-  }
-  requestAnimationFrame(move)
 }

@@ -784,7 +784,8 @@ dd a:focus-visible {
   cursor: none;
 }
 
-.is-video .intro .button {
+.is-video .intro .button,
+.is-video.is-clean .debug-panel {
   display: none;
 }
 
