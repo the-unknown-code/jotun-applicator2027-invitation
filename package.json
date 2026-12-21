@@ -1,0 +1,24 @@
+{
+  "name": "jotun-applicator2027-invitation",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc && vite build",
+    "preview": "vite preview --host"
+  },
+  "devDependencies": {
+    "@tweakpane/core": "^2.0.5",
+    "tweakpane": "^4.0.5",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5"
+  },
+  "dependencies": {
+    "@fontsource/playfair-display": "^5.3.1",
+    "uqr": "^0.1.3"
+  }
+}
