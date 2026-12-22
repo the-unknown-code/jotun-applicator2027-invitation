@@ -12,7 +12,7 @@ const COUNT = 5
 const SETS = ['man', 'wom']
 const NUMERALS = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x']
 const OUTLINE = `<svg viewBox="0 0 100 200" aria-hidden="true">
-  <path pathLength="1" d="M-4 200V50A54 54 0 0 1 50-4"/><path pathLength="1" d="M104 200V50A54 54 0 0 0 50-4"/></svg>`
+  <path pathLength="1" d="M-4 200V50A54 54 0 0 1 50-4h.5"/><path pathLength="1" d="M104 200V50A54 54 0 0 0 50-4"/></svg>`
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 const clamp = (x: number, low: number, high: number) => Math.min(high, Math.max(low, x))

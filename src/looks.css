@@ -16,6 +16,19 @@
   color: var(--text);
 }
 
+/* iPhone: Safari paints its bars in a flat colour next to fixed layers. As part of the page,
+   the popup leaves the gold dust visible behind them. See bleed.ts. */
+.is-bleeding .looks {
+  position: absolute;
+  inset: var(--bleed) 0 auto;
+  height: 100svh;
+  overflow: clip visible;
+}
+
+.is-bleeding .looks::before {
+  inset: calc(var(--bleed) * -1) 0;
+}
+
 .looks[hidden] {
   display: none;
 }
@@ -127,8 +140,7 @@
   line-height: 1.3;
 }
 
-.looks p,
-.looks h2 {
+:where(.looks p, .looks h2) {
   margin: 0;
 }
 
@@ -207,13 +219,14 @@
 }
 
 .looks-track {
-  --height: calc(100cqh - 26px);
+  /* 20px of air between the tabs' line and the outline, which is 4% of the width taller */
+  --height: calc((100cqh - 27px) / 1.02);
   --width: min(var(--height) / 2, 62cqw);
   display: flex;
   align-items: flex-end;
   gap: calc(var(--width) * 0.13);
   height: 100%;
-  padding: 14px calc(50cqw - var(--width) / 2) 12px;
+  padding: 0 calc(50cqw - var(--width) / 2) 12px;
   will-change: transform;
 }
 
@@ -410,7 +423,7 @@
 }
 
 .arch-veil {
-  inset: 0;
+  inset: -1px; /* no bright hairline at the edges */
   background: #06152b;
   opacity: 0;
   will-change: opacity;
@@ -432,7 +445,7 @@
 /* Name of the look */
 .looks-name {
   min-height: 1.3em;
-  margin-top: clamp(0.25rem, 1.2svh, 0.75rem);
+  margin-top: max(12px, 1.8svh);
   font-size: clamp(1.0625rem, 2.7svh, 1.375rem);
   line-height: 1.3;
 }
