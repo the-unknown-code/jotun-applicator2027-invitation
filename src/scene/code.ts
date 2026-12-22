@@ -209,12 +209,19 @@ export function createPlaque(gl: WebGL2RenderingContext, canvas: HTMLCanvasEleme
   points.upload(new Float32Array(grains))
 
   let time = -Infinity
+  let isFolded = false
   return {
     start(delay: number) {
       time = -delay
     },
     advance(delta: number) {
-      time += delta
+      if (!isFolded) time += delta
+      else if (time > 0) time = Math.min(time, settings.code.seconds) - delta * settings.code.seconds * 1.6
+    },
+    // Runs the building backwards, back into dust. Then builds it again.
+    fold(folded: boolean) {
+      isFolded = folded
+      if (!folded && time <= 0) time = -0.35
     },
     // pointer: position in halves of the canvas (-1 to 1) and force
     draw(pointer: { x: number; y: number }, push: number) {

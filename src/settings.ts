@@ -27,6 +27,7 @@ export function applyStyles() {
     '--gap-desktop': `${settings.textSize.detailsGapDesktop}px`,
     '--crest-phone': `${settings.reveal.logoWidthPhone}px`,
     '--crest-desktop': `${settings.reveal.logoWidthDesktop}px`,
+    '--jotun-scale': settings.reveal.jotunScale,
     '--reveal-delay': `${settings.reveal.textDelay}s`,
     '--reveal-pace': 1 / Math.max(settings.reveal.textSpeed, 0.1),
     '--code-phone': `${settings.code.sizePhone}px`,

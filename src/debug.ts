@@ -124,6 +124,12 @@ export function createDebugPanel(scene?: SceneControls, audio?: Sound, updateTex
     date: 'Date',
     dressLabel: 'Dress code label',
     dress: 'Dress code',
+    dressButton: 'Dress code, small button',
+    dressNote: 'Dress popup: note',
+    gentlemen: 'Dress popup: first tab',
+    gentlemenLooks: 'Gentlemen, one look per line',
+    ladies: 'Dress popup: second tab',
+    ladiesLooks: 'Ladies, one look per line',
     rsvpLabel: 'RSVP label',
     rsvp: 'RSVP (the number opens WhatsApp)',
     codeLink: 'QR code, general link',
@@ -133,7 +139,7 @@ export function createDebugPanel(scene?: SceneControls, audio?: Sound, updateTex
   const fields = (Object.keys(TEXTS) as (keyof typeof text)[]).map((key) => {
     const label = document.createElement('label')
     const input = document.createElement('textarea')
-    input.rows = { invitation: 6, location: 2, date: 2, dress: 2 }[key as string] ?? 1
+    input.rows = { invitation: 6, location: 2, date: 2, dress: 2, dressNote: 4, gentlemenLooks: 5, ladiesLooks: 5 }[key as string] ?? 1
     input.spellcheck = false
     input.addEventListener('input', () => {
       text[key] = input.value
@@ -256,9 +262,14 @@ export function createDebugPanel(scene?: SceneControls, audio?: Sound, updateTex
   const f11 = pane.addFolder({ title: 'Second page', expanded: false })
   f11.addBinding(reveal, 'logoWidthPhone', { label: 'title, phone', min: 100, max: 380, step: 1 })
   f11.addBinding(reveal, 'logoWidthDesktop', { label: 'title, desktop', min: 100, max: 600, step: 1 })
+  f11.addBinding(reveal, 'jotunScale', { label: 'Jotun logo (1 = KV)', min: 0.7, max: 1.8, step: 0.05 })
   f11.addBinding(reveal, 'logoSeconds', { label: 'title move (s)', min: 0.3, max: 5, step: 0.1 })
   f11.addBinding(reveal, 'textDelay', { label: 'text after (s)', min: 0, max: 5, step: 0.1 })
   f11.addBinding(reveal, 'textSpeed', { label: 'text speed', min: 0.3, max: 3, step: 0.05 })
+
+  const f13 = pane.addFolder({ title: 'Dress code popup', expanded: false })
+  f13.addBinding(settings.dress, 'speed', { min: 0.3, max: 3, step: 0.05 })
+  f13.addBinding(settings.dress, 'sun', { label: 'sun glow', min: 0, max: 1.3, step: 0.05 })
 
   const f9 = pane.addFolder({ title: 'QR code', expanded: false })
   f9.addBinding(code, 'sizePhone', { label: 'size, phone', min: 80, max: 320, step: 1 })

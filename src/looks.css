@@ -1,0 +1,547 @@
+/* The dress code popup. See looks.ts. Everything hangs on .is-open: long and staggered on
+   the way in, short and together on the way out. */
+.looks {
+  --in: cubic-bezier(0.16, 1, 0.3, 1);
+  --edge: 1.25rem;
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  grid-template: auto auto minmax(0, 1fr) auto auto auto / 100%;
+  justify-items: center;
+  padding: max(1.1rem, env(safe-area-inset-top)) 0 var(--page-bottom);
+  overflow: hidden;
+  overflow: clip; /* the arches run off screen, and must never scroll the popup itself */
+  text-align: center;
+  color: var(--text);
+}
+
+.looks[hidden] {
+  display: none;
+}
+
+.looks button {
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.looks button:focus-visible {
+  outline: 1px solid var(--text);
+  outline-offset: 6px;
+}
+
+/* Night falls behind the arches, but the gold dust keeps rising at the edges. */
+.looks::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(ellipse 85% 62% at 50% 50%, rgb(6 21 43 / 0.86) 35%, rgb(6 21 43 / 0.5) 70%, transparent);
+}
+
+/* Things that simply fade and settle */
+.looks::before,
+.looks-eyebrow,
+.looks-tabs,
+.looks-name,
+.looks-ticks,
+.looks-note,
+.looks-close {
+  opacity: 0;
+  transition:
+    opacity calc(0.35s * var(--pace)) ease,
+    translate calc(0.35s * var(--pace)) ease;
+}
+
+.looks :is(.looks-eyebrow, .looks-tabs, .looks-name, .looks-ticks, .looks-note) {
+  translate: 0 0.6rem;
+}
+
+.looks.is-open::before,
+.looks.is-open :is(.looks-eyebrow, .looks-tabs, .looks-name, .looks-ticks, .looks-note, .looks-close) {
+  opacity: 1;
+  translate: 0 0;
+  transition-duration: calc(1s * var(--pace));
+  transition-timing-function: var(--in);
+  transition-delay: calc(var(--wait, 0s) * var(--pace));
+}
+
+.looks-eyebrow { --wait: 0.55s; }
+.looks-tabs { --wait: 0.7s; }
+.looks-name { --wait: 1.1s; }
+.looks-ticks { --wait: 1.25s; }
+.looks-note { --wait: 1.35s; }
+.looks-close { --wait: 0.9s; }
+
+/* Close: two fine strokes that cross as they arrive */
+.looks .looks-close {
+  position: absolute;
+  z-index: 1;
+  top: max(0.4rem, env(safe-area-inset-top));
+  right: max(0.3rem, env(safe-area-inset-right));
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+
+.looks .looks-close:focus-visible {
+  outline-offset: -2px;
+}
+
+.looks-close::before,
+.looks-close::after {
+  content: '';
+  position: absolute;
+  top: calc(50% - 0.5px);
+  left: 12px;
+  width: 20px;
+  height: 1px;
+  background: var(--text);
+  rotate: 0deg;
+  transition: rotate calc(0.35s * var(--pace)) ease;
+}
+
+.is-open .looks-close::before,
+.is-open .looks-close::after {
+  rotate: 45deg;
+  transition: rotate calc(0.9s * var(--pace)) calc(0.95s * var(--pace)) var(--in);
+}
+
+.is-open .looks-close::after {
+  rotate: -45deg;
+}
+
+@media (hover: hover) {
+  .is-open .looks-close:hover::before { rotate: 135deg; transition-delay: 0s; }
+  .is-open .looks-close:hover::after { rotate: 45deg; transition-delay: 0s; }
+}
+
+.looks-eyebrow {
+  color: var(--accent);
+  font-size: 0.8125rem;
+  line-height: 1.3;
+}
+
+.looks p,
+.looks h2 {
+  margin: 0;
+}
+
+.looks-title {
+  font-size: clamp(1.5rem, min(7.6vw, 5svh), 2.75rem);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.looks-title .word {
+  transform-origin: 0 0;
+  animation: none;
+  will-change: transform;
+}
+
+.looks:not(.is-flying) .looks-title {
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+.looks.is-open:not(.is-flying) .looks-title {
+  opacity: 1;
+}
+
+/* Gentlemen / Ladies, with a line that glides from one to the other */
+.looks-tabs {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: clamp(0.1rem, 1svh, 0.75rem);
+}
+
+.looks .looks-tabs button {
+  min-height: 40px;
+  padding: 0 1.1rem;
+  color: var(--accent);
+  font-size: 0.9375rem;
+  opacity: 0.6;
+  transition: opacity 0.4s ease, color 0.4s ease;
+}
+
+.looks .looks-tabs button[aria-pressed='true'] {
+  color: var(--text);
+  opacity: 1;
+}
+
+.looks-tabs::after {
+  content: '';
+  position: absolute;
+  bottom: 5px;
+  left: 0;
+  width: 50%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--text) 35% 65%, transparent);
+  transition: translate calc(0.8s * var(--pace)) cubic-bezier(0.65, 0, 0.15, 1);
+}
+
+.looks[data-side='1'] .looks-tabs::after {
+  translate: 100%;
+}
+
+/* The title flies in front of the arches */
+.looks-heading {
+  position: relative;
+  z-index: 1;
+}
+
+/* The arches */
+.looks-stage {
+  position: relative;
+  width: 100%;
+  container-type: size;
+  touch-action: pinch-zoom; /* dragging is handled in looks.ts */
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.looks-track {
+  --height: calc(100cqh - 26px);
+  --width: min(var(--height) / 2, 62cqw);
+  display: flex;
+  align-items: flex-end;
+  gap: calc(var(--width) * 0.13);
+  height: 100%;
+  padding: 14px calc(50cqw - var(--width) / 2) 12px;
+  will-change: transform;
+}
+
+/* The horizon: one line of light, from which everything rises */
+.looks-stage::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 11px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--accent) 20% 80%, transparent);
+  scale: 0 1;
+  opacity: 0;
+  transition: scale calc(0.4s * var(--pace)) ease-in, opacity calc(0.4s * var(--pace)) ease;
+}
+
+.is-open .looks-stage::after {
+  scale: 1;
+  opacity: 0.75;
+  transition: scale calc(1.3s * var(--pace)) calc(0.15s * var(--pace)) cubic-bezier(0.7, 0, 0.15, 1), opacity calc(0.4s * var(--pace)) calc(0.15s * var(--pace));
+}
+
+.looks .arch {
+  --late: calc((var(--lead, 0.35s) + var(--order, 0) * 0.11s) * var(--pace));
+  position: relative;
+  flex: none;
+  width: var(--width);
+  aspect-ratio: 1 / 2;
+  transform-origin: 50% 100%;
+  will-change: transform;
+}
+
+.looks .arch:focus-visible {
+  outline: none;
+}
+
+.arch:focus-visible svg {
+  stroke: #fff6d8;
+  stroke-width: 1.4;
+}
+
+.is-row .arch {
+  transition: transform 0.7s var(--in);
+}
+
+.arch-inside {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 999px 999px 0 0;
+  transform: translateZ(0); /* Safari: clip moving layers to the arch */
+}
+
+.arch-inside > *,
+.figure {
+  position: absolute;
+  display: block;
+}
+
+.arch svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 0.6;
+  pointer-events: none;
+}
+
+.arch path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1.002;
+  transition: stroke-dashoffset calc(0.45s * var(--pace)) ease-in;
+}
+
+.is-open .arch path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset calc(1.5s * var(--pace)) var(--late) cubic-bezier(0.6, 0, 0.2, 1);
+}
+
+/* Dusk: night blue above, gold at the horizon. It floods up from the ground. */
+.arch-sky {
+  inset: 0;
+  background: linear-gradient(#0b1f42, #2b2f4a 16%, #7a4a30 42%, #c5812f 66%, #f0b352 86%);
+  translate: 0 102%;
+  transition: translate calc(0.42s * var(--pace)) cubic-bezier(0.5, 0, 0.8, 0.5);
+}
+
+.is-open .arch-sky {
+  translate: 0 0;
+  transition: translate calc(1.35s * var(--pace)) var(--late) var(--in);
+}
+
+.arch-sun {
+  left: 11%;
+  top: 11%;
+  width: 78%;
+  aspect-ratio: 1;
+  will-change: transform;
+}
+
+.arch-sun::before,
+.arch-sun::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  translate: 0 235%;
+  transition: translate calc(0.42s * var(--pace)) cubic-bezier(0.5, 0, 0.8, 0.5);
+}
+
+.arch-sun::before {
+  inset: -75%;
+  translate: 0 125%;
+  opacity: calc(0.7 * var(--sun));
+  background: radial-gradient(closest-side, rgb(255 205 110 / 0.85) 25%, rgb(255 170 70 / 0.35) 55%, transparent);
+}
+
+.arch-sun::after {
+  background: linear-gradient(#ffe7ac, #ffc65c 55%, #f0a23c);
+}
+
+.is-open .arch-sun::before,
+.is-open .arch-sun::after {
+  translate: 0 0;
+  transition: translate calc(2s * var(--pace)) calc(var(--late) + 0.1s * var(--pace)) cubic-bezier(0.2, 0.75, 0.15, 1);
+}
+
+.arch-floor {
+  inset: 86% 0 0;
+  background: linear-gradient(#b87427, #6b3c12);
+  translate: 0 100%;
+  transition: translate calc(0.4s * var(--pace)) ease-in;
+}
+
+.is-open .arch-floor {
+  translate: 0 0;
+  transition: translate calc(1s * var(--pace)) var(--late) var(--in);
+}
+
+.arch-people {
+  inset: 0;
+  will-change: transform;
+}
+
+/* A soft shadow on the ground */
+.arch-people::before {
+  content: '';
+  position: absolute;
+  inset: auto 12% 1.5%;
+  height: 5%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(30 12 4 / 0.6), transparent);
+  opacity: 0;
+  transition: opacity calc(0.3s * var(--pace)) ease;
+}
+
+.is-open .arch-people::before {
+  opacity: 1;
+  transition: opacity calc(1.2s * var(--pace)) calc(var(--late) + 0.6s * var(--pace)) ease;
+}
+
+/* Silhouette first, then the light reaches the clothes */
+.figure {
+  left: 50%;
+  bottom: 3.2%;
+  width: auto;
+  height: 87%;
+  max-width: none;
+  margin-left: calc(var(--width) * -0.42);
+  opacity: 0;
+  translate: 0 5%;
+  filter: brightness(0.12);
+  transform-origin: 50% 100%;
+  scale: 1.05;
+  transition:
+    opacity calc(0.35s * var(--pace)) ease,
+    translate calc(0.45s * var(--pace)) ease-in,
+    scale calc(0.45s * var(--pace)) ease-in,
+    filter calc(0.35s * var(--pace)) ease;
+}
+
+.is-open[data-side='0'] .figure[data-side='0'],
+.is-open[data-side='1'] .figure[data-side='1'] {
+  --at: calc(var(--late) + 0.25s * var(--pace));
+  opacity: 1;
+  translate: 0 0;
+  scale: 1;
+  filter: none; /* nothing left to filter once lit */
+  transition:
+    opacity calc(0.7s * var(--pace)) var(--at) ease-out,
+    translate calc(1.5s * var(--pace)) var(--at) var(--in),
+    scale calc(1.8s * var(--pace)) var(--at) var(--in),
+    filter calc(1.5s * var(--pace)) calc(var(--at) + var(--lead, 0.35s) * var(--pace)) cubic-bezier(0.5, 0, 0.3, 1);
+}
+
+.arch-veil {
+  inset: 0;
+  background: #06152b;
+  opacity: 0;
+  will-change: opacity;
+  visibility: hidden;
+  transition: visibility 0s calc(0.3s * var(--pace));
+}
+
+.is-open .arch-veil {
+  visibility: visible;
+  transition: visibility 0s calc(0.35s * var(--pace));
+}
+
+.is-open.is-row .arch-veil {
+  transition:
+    opacity 0.6s ease,
+    visibility 0s calc(0.35s * var(--pace));
+}
+
+/* Name of the look */
+.looks-name {
+  min-height: 1.3em;
+  margin-top: clamp(0.25rem, 1.2svh, 0.75rem);
+  font-size: clamp(1.0625rem, 2.7svh, 1.375rem);
+  line-height: 1.3;
+}
+
+.looks-numeral {
+  margin-right: 0.15em;
+  color: var(--accent);
+}
+
+.looks-name .word {
+  --at: calc(var(--step) * 0.07s * var(--pace));
+  animation: name-in calc(0.7s * var(--pace)) var(--at) cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes name-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.5em);
+  }
+}
+
+.looks-ticks {
+  display: flex;
+  gap: 7px;
+  margin-top: clamp(0.4rem, 1.2svh, 0.75rem);
+}
+
+.looks-ticks span {
+  width: 7px;
+  height: 1px;
+  background: var(--accent);
+  opacity: 0.4;
+  transition: width 0.6s var(--in), opacity 0.6s ease;
+}
+
+.looks-ticks .is-active {
+  width: 26px;
+  opacity: 1;
+}
+
+.looks-note {
+  max-width: 30em;
+  margin-top: clamp(0.4rem, 1.5svh, 1rem) !important;
+  padding-inline: 1rem;
+  color: var(--accent);
+  font-size: clamp(min(0.8125rem, 3.7vw), 1.9svh, 1rem);
+  line-height: 1.4;
+  text-wrap: balance;
+  white-space: pre-line;
+}
+
+/* Wide screens: all five arches side by side */
+@container (min-width: 760px) and (min-aspect-ratio: 8/5) {
+  .looks-track {
+    --width: min(var(--height) / 2, 16.5cqw);
+    --row: 1; /* read by looks.ts */
+    justify-content: center;
+    gap: calc(var(--width) * 0.17);
+    padding-inline: 0;
+  }
+}
+
+/* Short, wide screens, such as phones on their side: words left, arches right */
+@media (max-height: 520px) and (min-aspect-ratio: 6/5) {
+  .looks {
+    grid-template: 1fr auto auto auto auto auto 1fr / minmax(0, 0.8fr) minmax(0, 1fr);
+    padding: 0.5rem max(1rem, env(safe-area-inset-right)) 0.5rem max(1rem, env(safe-area-inset-left));
+  }
+
+  .looks > :not(.looks-stage, .looks-close) {
+    grid-column: 1;
+  }
+
+  .looks-heading { grid-row: 2; }
+  .looks-tabs { grid-row: 3; }
+  .looks-name { grid-row: 4; }
+  .looks-ticks { grid-row: 5; }
+  .looks-note { grid-row: 6; }
+
+  .looks-stage {
+    grid-area: 1 / 2 / -1 / 3;
+    -webkit-mask: linear-gradient(90deg, transparent, #000 12% 88%, transparent);
+    mask: linear-gradient(90deg, transparent, #000 12% 88%, transparent);
+  }
+
+  .looks-name {
+    margin-top: 0.6rem;
+  }
+
+  .looks-title {
+    font-size: min(3.4vw, 8svh);
+  }
+}
+
+@media (max-height: 345px) and (min-aspect-ratio: 6/5) {
+  .looks-note { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .looks,
+  .looks * {
+    --pace: 0.001 !important;
+  }
+
+  .looks .word {
+    animation: none;
+  }
+
+  .looks {
+    animation: fade 0.4s ease both;
+  }
+}

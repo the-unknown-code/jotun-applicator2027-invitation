@@ -155,15 +155,17 @@ export function initScene(canvas: HTMLCanvasElement, rise?: (delta: number) => R
     frames = elapsed = 0
   }
 
+  let isBehind = false
   let request = 0
   let previous = performance.now()
   const animate = (time: number) => {
     request = requestAnimationFrame(animate)
+    if (isBehind && time - previous < 25) return
     const delta = Math.min(Math.max(time - previous, 0) / 1000, 0.1)
     previous = time
 
     const { motion, opening: openingSettings } = settings
-    adapt(delta)
+    if (!isBehind) adapt(delta)
     fill = Math.min(1, fill + delta / motion.fillSeconds)
     if (opening) open = Math.min(1, open + delta / openingSettings.seconds)
     uniforms.uTime += delta * motion.swaySpeed
@@ -258,6 +260,12 @@ export function initScene(canvas: HTMLCanvasElement, rise?: (delta: number) => R
         console.warn('Particle code unavailable', error)
         element.classList.remove('is-live')
       }
+    },
+    // While a popup is open, the code dissolves back into the dust, and the dust is drawn half
+    // as often: it moves too slowly to notice, and leaves the phone free for the popup.
+    setBehind(value: boolean) {
+      isBehind = value
+      plaque?.fold(value)
     },
     replayCode: () => plaque?.start(0.1),
     // Draws the penguin and assembles the title. Resolves to false if it can't.

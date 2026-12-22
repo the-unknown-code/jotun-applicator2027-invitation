@@ -24,9 +24,16 @@ function toWords(text: string, isRich = false) {
   return nodes
 }
 
+// Fine line icons, drawn on a 16 x 16 grid
+const ICONS = {
+  location: '<path d="M8 14.6S3 9.9 3 6.4a5 5 0 0 1 10 0c0 3.5-5 8.2-5 8.2Z"/><circle cx="8" cy="6.4" r="1.8"/>',
+  date: '<rect x="2" y="3.2" width="12" height="11" rx="1.2"/><path d="M2 6.8h12M5.2 1.4v3.4M10.8 1.4v3.4"/>',
+  dress: '<path d="M6.2 4.2A1.9 1.9 0 1 1 8.9 6Q8 6.4 8 7.4L14.4 11.6A.9.9 0 0 1 13.9 13.2H2.1A.9.9 0 0 1 1.6 11.6L8 7.4"/>',
+}
+
 const asLink = (text: string) => (/^(https?|tel|mailto|sms):/i.test(text) ? text : '')
 
-export function createInvitation() {
+export function createInvitation(openLooks: (trigger: HTMLElement) => void) {
   const section = el('section', 'invitation')
   section.tabIndex = -1
   section.setAttribute('aria-label', 'Invitation')
@@ -47,7 +54,7 @@ export function createInvitation() {
       parts.push(lead)
     }
 
-    const pair = (label: string, value: string, href = '') => {
+    const pair = (label: string, value: string, href = '', icon = '') => {
       if (!value) return []
       const list = el('dl')
       const detail = el('dd')
@@ -58,17 +65,43 @@ export function createInvitation() {
         detail.append(anchor)
       } else detail.append(...toWords(value))
       const title = el('dt')
+      if (icon) {
+        const mark = el('span', 'word icon')
+        mark.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${icon}</svg>`
+        title.append(mark)
+      }
       title.append(...toWords(label))
       list.append(title, detail)
       return [list]
     }
+    // The dress code opens a popup with examples. See looks.ts.
+    const dress = pair(text.dressLabel, text.dress, '', ICONS.dress)
+    dress.forEach((list) => {
+      list.classList.add('dress')
+      const detail = list.querySelector('dd')!
+      const button = el('button', 'dress-button')
+      button.setAttribute('aria-haspopup', 'dialog')
+      button.append(...detail.childNodes)
+      button.addEventListener('click', () => openLooks(button))
+      detail.append(button)
+    })
     // Side by side, with a fine line between them
     const row = el('div', 'details')
     row.append(
-      ...pair(text.locationLabel, text.location),
-      ...pair(text.dateLabel, text.date),
-      ...pair(text.dressLabel, text.dress),
+      ...pair(text.locationLabel, text.location, '', ICONS.location),
+      ...pair(text.dateLabel, text.date, '', ICONS.date),
+      ...dress,
     )
+    row.style.setProperty('--columns', String(row.childElementCount))
+    // The small button below them, in the middle of the page
+    const trigger = dress[0]?.querySelector<HTMLElement>('.dress-button')
+    if (trigger && text.dressButton) {
+      const more = el('button', 'dress-more')
+      more.setAttribute('aria-haspopup', 'dialog')
+      more.append(el('span', 'dress-cue', text.dressButton))
+      more.addEventListener('click', () => openLooks(trigger))
+      row.append(more)
+    }
     if (row.childElementCount) parts.push(row)
     const contact = pair(text.rsvpLabel, text.rsvp, whatsApp(text.rsvp))
     contact.forEach((list) => list.classList.add('rsvp'))
@@ -84,7 +117,7 @@ export function createInvitation() {
       const items = part.matches('.rule') ? [part] : [...part.querySelectorAll<HTMLElement>('.word')]
       if (part === row) {
         // The three details open together, slightly after one another
-        const columns = [...row.children] as HTMLElement[]
+        const columns = [...row.querySelectorAll('dl')]
         columns.forEach((column, index) => {
           column.style.setProperty('--step', String(step + index * 4))
           column.querySelectorAll<HTMLElement>('.word').forEach((word, place) => {

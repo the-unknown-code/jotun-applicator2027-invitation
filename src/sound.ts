@@ -214,6 +214,10 @@ function createEngine() {
         ring(now + at * seconds, Math.random(), at * 0.8 + 0.1, settings.sound.burst * 0.13 * level * Math.random())
       }
     },
+    // One soft, clear note, higher and further right as position goes from 0 to 1
+    note(position: number) {
+      ring(context.currentTime, position, 0.15 + position * 0.6, settings.sound.chimes * 0.16)
+    },
     move(x: number, y: number, energy: number, chimes: number) {
       const now = context.currentTime
       const { dust: dustLevel, pitch } = settings.sound
@@ -278,5 +282,8 @@ export function initSound() {
     // Call after changing settings.
     apply: () => engine?.apply(),
     open: () => engine?.open(),
+    note(position: number) {
+      if (engine?.context.state === 'running') engine.note(position)
+    },
   }
 }
